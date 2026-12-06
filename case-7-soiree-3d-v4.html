@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Case n°7 • Soirée ✨</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --gold: #d8b25c;
+            --gold-bright: #f7e19c;
+            --bordeaux: #6e2639;
+            --bordeaux-deep: #3a0f1b;
+            --cream: #fcf8f2;
+            --ink: #221714;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #100c14;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--cream);
+        }
+
+        #webgl-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        .cinema-vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, transparent 62%, rgba(8, 5, 6, 0.45) 100%);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* =========================================================
+           HUD SUPÉRIEUR & INFOBULLE JEU
+           ========================================================= */
+        .hud-top {
+            position: fixed;
+            top: 18px;
+            left: 0;
+            right: 0;
+            z-index: 15;
+            text-align: center;
+            padding: 0 18px;
+            pointer-events: none;
+        }
+
+        .hud-pill {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: rgba(16, 11, 10, 0.74);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(216, 178, 92, 0.45);
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 2.3px;
+            text-transform: uppercase;
+            color: var(--gold-bright);
+            margin-bottom: 6px;
+        }
+
+        .hud-subtitle {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.5rem;
+            font-style: italic;
+            color: #fff9f0;
+            text-shadow: 0 3px 16px rgba(0, 0, 0, 0.9);
+            transition: opacity 0.4s ease;
+        }
+
+        .interaction-toast {
+            position: fixed;
+            top: 98px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-8px);
+            z-index: 18;
+            background: rgba(24, 14, 12, 0.88);
+            border: 1px solid rgba(216, 178, 92, 0.55);
+            color: var(--gold-bright);
+            padding: 7px 16px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+            white-space: nowrap;
+        }
+
+        .interaction-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* =========================================================
+           HUD INFÉRIEUR
+           ========================================================= */
+        .hud-bottom {
+            position: fixed;
+            bottom: 24px;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 0 18px;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .hud-bottom.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(16px);
+        }
+
+        .prompt-box {
+            max-width: 380px;
+            background: rgba(16, 11, 10, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(216, 178, 92, 0.4);
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 0.83rem;
+            color: #f8efe4;
+            text-align: center;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+        }
+
+        .gold-btn {
+            background: linear-gradient(135deg, #d8b25c 0%, #f6e09a 50%, #b98d2b 100%);
+            color: #211407;
+            border: none;
+            border-radius: 999px;
+            padding: 14px 30px;
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 12px 32px rgba(216, 178, 92, 0.42);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s;
+            letter-spacing: 0.3px;
+        }
+
+        .gold-btn:hover {
+            transform: scale(1.03);
+        }
+
+        .gold-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* =========================================================
+           OVERLAY CARTE DU MENU MIGNONNE (JEU DE COMMANDE)
+           ========================================================= */
+        .menu-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            background: rgba(10, 6, 5, 0.58);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+
+        .menu-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .menu-card {
+            width: 100%;
+            max-width: 410px;
+            background: linear-gradient(170deg, #fffdf9 0%, #f5ebe0 100%);
+            border-radius: 26px;
+            border: 1.5px solid var(--gold);
+            box-shadow: 0 28px 65px rgba(0, 0, 0, 0.7), 0 0 35px rgba(216, 178, 92, 0.25);
+            padding: 22px 18px 20px;
+            color: var(--ink);
+            position: relative;
+            transform: translateY(22px) scale(0.96);
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .menu-overlay.visible .menu-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .menu-card::before {
+            content: "";
+            position: absolute;
+            inset: 8px;
+            border: 1px solid rgba(216, 178, 92, 0.45);
+            border-radius: 19px;
+            pointer-events: none;
+        }
+
+        .menu-header {
+            text-align: center;
+            margin-bottom: 14px;
+        }
+
+        .menu-kicker {
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 2.4px;
+            text-transform: uppercase;
+            color: var(--bordeaux);
+            margin-bottom: 3px;
+        }
+
+        .menu-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.85rem;
+            font-weight: 700;
+            color: var(--bordeaux-deep);
+            line-height: 1.1;
+        }
+
+        .menu-sub {
+            font-size: 0.78rem;
+            color: #6b5850;
+            margin-top: 4px;
+        }
+
+        .dish-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .dish-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            text-align: left;
+            background: #ffffff;
+            border: 1.5px solid rgba(216, 178, 92, 0.45);
+            border-radius: 16px;
+            padding: 11px 14px;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s, background 0.2s;
+            box-shadow: 0 4px 12px rgba(58, 15, 27, 0.05);
+        }
+
+        .dish-btn:hover, .dish-btn:active {
+            transform: translateY(-2px) scale(1.01);
+            border-color: var(--bordeaux);
+            background: #fffaf2;
+            box-shadow: 0 8px 20px rgba(110, 38, 57, 0.14);
+        }
+
+        .dish-icon {
+            font-size: 1.65rem;
+            flex-shrink: 0;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #f8efe2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dish-info {
+            flex: 1;
+        }
+
+        .dish-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.18rem;
+            font-weight: 700;
+            color: var(--bordeaux-deep);
+            line-height: 1.15;
+        }
+
+        .dish-desc {
+            font-size: 0.74rem;
+            color: #614f47;
+            margin-top: 2px;
+            line-height: 1.3;
+        }
+
+        .dish-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--bordeaux);
+            background: rgba(110, 38, 57, 0.08);
+            padding: 4px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        /* =========================================================
+           OVERLAY TICKET D'OR À GRATTER & ENREGISTREMENT
+           ========================================================= */
+        .ticket-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 35;
+            background: rgba(10, 6, 5, 0.65);
+            backdrop-filter: blur(7px);
+            -webkit-backdrop-filter: blur(7px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+        }
+
+        .ticket-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .ticket-card {
+            width: 100%;
+            max-width: 400px;
+            background: linear-gradient(165deg, #fffdf9 0%, #f6ede0 100%);
+            border-radius: 26px;
+            border: 1.5px solid var(--gold);
+            box-shadow:
+                0 30px 70px rgba(0, 0, 0, 0.72),
+                0 0 40px rgba(216, 178, 92, 0.28);
+            padding: 22px 18px 20px;
+            color: var(--ink);
+            text-align: center;
+            position: relative;
+            transform: translateY(24px) scale(0.95);
+            transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .ticket-overlay.visible .ticket-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .ticket-card::before {
+            content: "";
+            position: absolute;
+            inset: 8px;
+            border: 1px dashed rgba(184, 146, 90, 0.52);
+            border-radius: 19px;
+            pointer-events: none;
+        }
+
+        .ticket-kicker {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 2.3px;
+            text-transform: uppercase;
+            color: var(--bordeaux);
+            margin-bottom: 4px;
+        }
+
+        .ticket-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.9rem;
+            font-weight: 700;
+            color: var(--bordeaux-deep);
+            line-height: 1.1;
+            margin-bottom: 5px;
+        }
+
+        .ticket-hint {
+            font-size: 0.81rem;
+            color: #6b5850;
+            margin-bottom: 12px;
+        }
+
+        .scratch-box {
+            position: relative;
+            width: 100%;
+            height: 210px;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1.5px solid rgba(216, 178, 92, 0.72);
+            box-shadow: inset 0 2px 12px rgba(58, 15, 27, 0.14);
+            background: radial-gradient(circle at top, #fffaf0, #f2e2c4);
+            margin-bottom: 12px;
+        }
+
+        .revealed-pass {
+            position: absolute;
+            inset: 0;
+            padding: 14px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .pass-tag {
+            background: var(--bordeaux);
+            color: var(--gold-bright);
+            font-size: 0.64rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            padding: 3px 11px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            margin-bottom: 7px;
+        }
+
+        .pass-main {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.52rem;
+            font-weight: 700;
+            color: var(--bordeaux-deep);
+            line-height: 1.15;
+            margin-bottom: 7px;
+        }
+
+        .pass-details {
+            font-size: 0.81rem;
+            line-height: 1.46;
+            color: #3a2923;
+        }
+
+        .pass-details strong {
+            color: var(--bordeaux);
+        }
+
+        #scratchCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            touch-action: none;
+            transition: opacity 0.75s ease;
+        }
+
+        #scratchCanvas.cleared {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .post-actions {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            animation: slideUp 0.5s ease forwards;
+        }
+
+        .post-actions.visible {
+            display: flex;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn-save-ticket {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #d8b25c 0%, #f5df98 50%, #b98d2b 100%);
+            color: #211407;
+            border: none;
+            border-radius: 999px;
+            padding: 12px 18px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(216, 178, 92, 0.35);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-cal {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            background: var(--bordeaux);
+            color: #fffdf9;
+            border-radius: 999px;
+            padding: 12px 18px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 8px 20px rgba(110, 38, 57, 0.28);
+        }
+
+        .btn-replay {
+            background: transparent;
+            border: 1px solid rgba(110, 38, 57, 0.25);
+            color: var(--bordeaux);
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .gold-spark {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff9dc, #d8b25c);
+            box-shadow: 0 0 8px #f5d76e;
+            animation: sparkDrift 0.7s ease-out forwards;
+        }
+
+        @keyframes sparkDrift {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="webgl-stage"></div>
+    <div class="cinema-vignette"></div>
+
+    <header class="hud-top">
+        <div class="hud-pill">Calendrier • Case n°7</div>
+        <div class="hud-subtitle" id="hudSubtitle">Laisse-toi guider ce soir...</div>
+    </header>
+
+    <div class="interaction-toast" id="interactionToast"></div>
+
+    <div class="hud-bottom" id="hudBottom">
+        <div class="prompt-box" id="promptText">Une adresse discrète t'attend ce soir</div>
+        <button class="gold-btn" id="actionBtn" type="button">Pousser la porte ✨</button>
+    </div>
+
+    <!-- Overlay Carte du Menu Mignonne -->
+    <div class="menu-overlay" id="menuOverlay">
+        <div class="menu-card">
+            <div class="menu-header">
+                <div class="menu-kicker">La Carte du Soir • M + T</div>
+                <h2 class="menu-title">Choisis notre menu ✨</h2>
+                <p class="menu-sub">Clique sur le plat qui te fait envie pour lancer la commande</p>
+            </div>
+            <div class="dish-list">
+                <button class="dish-btn" type="button" data-dish="Risotto crémeux aux cèpes & éclats d'or">
+                    <div class="dish-icon">🍝</div>
+                    <div class="dish-info">
+                        <div class="dish-name">Douceur d'Automne Dorée</div>
+                        <div class="dish-desc">Risotto crémeux aux cèpes, parmesan affiné & pluie de truffe</div>
+                    </div>
+                    <span class="dish-badge">Coup de cœur</span>
+                </button>
+                <button class="dish-btn" type="button" data-dish="Filet tendre sauce velours & pommes fondantes">
+                    <div class="dish-icon">🥩</div>
+                    <div class="dish-info">
+                        <div class="dish-name">Le Classique en Tête-à-Tête</div>
+                        <div class="dish-desc">Pièce fondante caramélisée, jus réduit & petites pommes rôties</div>
+                    </div>
+                    <span class="dish-badge">Chef</span>
+                </button>
+                <button class="dish-btn" type="button" data-dish="Noix de Saint-Jacques snackées & émulsion vanille">
+                    <div class="dish-icon">🐚</div>
+                    <div class="dish-info">
+                        <div class="dish-name">Évasion Étoilée</div>
+                        <div class="dish-desc">Saint-Jacques dorées au beurre noisette & purée soyeuse</div>
+                    </div>
+                    <span class="dish-badge">Délicat</span>
+                </button>
+                <button class="dish-btn" type="button" data-dish="Menu Surprise du Chef (100% confiance)">
+                    <div class="dish-icon">🎁</div>
+                    <div class="dish-info">
+                        <div class="dish-name">La Surprise Secrète</div>
+                        <div class="dish-desc">Laisse le chef et ton cavalier décider de tout pour toi ❤️</div>
+                    </div>
+                    <span class="dish-badge">Mystère</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay Ticket d'Or à gratter + Enregistrement -->
+    <div class="ticket-overlay" id="ticketOverlay">
+        <div class="ticket-card">
+            <div class="ticket-kicker">Invitation Privée • M + T</div>
+            <h2 class="ticket-title">Ton Golden Ticket</h2>
+            <p class="ticket-hint" id="scratchHint">Gratte toute la feuille d'or avec ton doigt pour révéler ta surprise ✨</p>
+
+            <div class="scratch-box" id="scratchBox">
+                <div class="revealed-pass">
+                    <span class="pass-tag">Table Réservée pour 2</span>
+                    <div class="pass-main">Dîner au restaurant ce soir 🕯️🍷</div>
+                    <div class="pass-details">
+                        <strong>Rendez-vous à 19h30</strong><br>
+                        Ta seule mission : te faire belle et te laisser guider.<br>
+                        <em>Je m'occupe de tout le reste ❤️</em>
+                    </div>
+                </div>
+                <canvas id="scratchCanvas"></canvas>
+            </div>
+
+            <div class="post-actions" id="postActions">
+                <button class="btn-save-ticket" id="saveTicketBtn" type="button">
+                    🎟️ Enregistrer le ticket (Image)
+                </button>
+                <a class="btn-cal" id="appleCalBtn" href="#" download="soiree-case-7.ics">
+                    📅 Ajouter au Calendrier Apple
+                </a>
+                <button class="btn-replay" id="replayBtn" type="button">Rejouer la scène 🎬</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. CONFIGURATION
+           ========================================================= */
+        const CONFIG = {
+            enseigne: "La Maison Secrète",
+            sousTitre: "•  SOIRÉE PRIVÉE  •",
+            heure: "19h30",
+            titreCalendrier: "Soirée surprise avec l'homme de sa vie ❤️",
+            detailsCalendrier: "Dîner au restaurant en amoureux. Tu t'occupes de rien à part te préparer tranquillement — je m'occupe du reste et je t'emmène."
+        };
+
+        /* =========================================================
+           2. MOTEUR 3D PBR & ENVIRONNEMENT GRAND RESTAURANT
+           ========================================================= */
+        const container = document.getElementById('webgl-stage');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x13111c);
+        scene.fog = new THREE.FogExp2(0x16121d, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
+        camera.position.set(0, 1.66, 13.8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.physicallyCorrectLights = true;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.28;
+        container.appendChild(renderer.domElement);
+
+        // --- TEXTURES PROCÉDURALES ---
+        function createStoneTextures() {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#e6dac5'; ctx.fillRect(0, 0, 512, 512);
+            for (let i = 0; i < 8000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)';
+                ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+            }
+            ctx.fillStyle = 'rgba(120,105,85,0.35)';
+            for (let y = 0; y < 512; y += 64) ctx.fillRect(0, y, 512, 2);
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 2);
+            return tex;
+        }
+
+        function createParquetTextures() {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#3a1e12'; ctx.fillRect(0, 0, 512, 512);
+            for (let i = 0; i < 16; i++) {
+                const y = i * 32;
+                const shade = 44 + ((i * 17) % 18);
+                ctx.fillStyle = `rgb(${shade + 16}, ${Math.floor(shade * 0.65)}, ${Math.floor(shade * 0.4)})`;
+                ctx.fillRect(0, y + 1, 512, 30);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(8, 12);
+            return tex;
+        }
+
+        function createCobbleTextures() {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#1b1a20'; ctx.fillRect(0, 0, 512, 512);
+            for (let r = 0; r < 16; r++) {
+                for (let col = 0; col < 12; col++) {
+                    const off = (r % 2) * 21;
+                    const s = 44 + ((r * 13 + col * 29) % 22);
+                    ctx.fillStyle = `rgb(${s},${s - 2},${s + 4})`;
+                    ctx.beginPath();
+                    if (ctx.roundRect) {
+                        ctx.roundRect(col * 42 + off + 2, r * 32 + 2, 38, 28, 5);
+                    } else {
+                        ctx.rect(col * 42 + off + 2, r * 32 + 2, 38, 28);
+                    }
+                    ctx.fill();
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(8, 5);
+            return tex;
+        }
+
+        function createPaintingTexture(type) {
+            const c = document.createElement('canvas'); c.width = 256; c.height = 384;
+            const ctx = c.getContext('2d');
+            const g = ctx.createLinearGradient(0, 0, 256, 384);
+            if (type === 0) {
+                g.addColorStop(0, '#1e2b45'); g.addColorStop(0.55, '#c97b4b'); g.addColorStop(1, '#3b1c18');
+            } else {
+                g.addColorStop(0, '#2a1626'); g.addColorStop(0.5, '#8f3949'); g.addColorStop(1, '#e0a958');
+            }
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 384);
+            ctx.fillStyle = 'rgba(255, 232, 175, 0.75)';
+            ctx.beginPath(); ctx.arc(128, 145, 36, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(20, 10, 12, 0.55)';
+            ctx.fillRect(0, 240, 256, 144);
+            return new THREE.CanvasTexture(c);
+        }
+
+        function createBrassSignTexture(title, subtitle) {
+            const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+            const ctx = c.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 1024, 256);
+            grad.addColorStop(0, '#1f090f'); grad.addColorStop(0.5, '#3b111d'); grad.addColorStop(1, '#1f090f');
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 256);
+            ctx.strokeStyle = '#e5c168'; ctx.lineWidth = 8; ctx.strokeRect(18, 18, 988, 220);
+            ctx.fillStyle = '#ffefc2'; ctx.font = 'italic 600 72px Georgia, serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(255, 205, 95, 0.65)'; ctx.shadowBlur = 14;
+            ctx.fillText(title, 512, 118);
+            ctx.font = '600 20px sans-serif'; ctx.fillStyle = '#e5c168'; ctx.shadowBlur = 0;
+            ctx.fillText(subtitle, 512, 184);
+            return new THREE.CanvasTexture(c);
+        }
+
+        function createMenuCoverTexture() {
+            const c = document.createElement('canvas'); c.width = 256; c.height = 360;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#5c1427'; ctx.fillRect(0, 0, 256, 360);
+            ctx.strokeStyle = '#e5c168'; ctx.lineWidth = 6; ctx.strokeRect(14, 14, 228, 332);
+            ctx.fillStyle = '#f7e19c'; ctx.font = 'italic bold 34px Georgia, serif';
+            ctx.textAlign = 'center'; ctx.fillText('La Carte', 128, 155);
+            ctx.font = '14px sans-serif'; ctx.fillText('•  M + T  •', 128, 195);
+            return new THREE.CanvasTexture(c);
+        }
+
+        // Texture riche et élégante pour l'enveloppe d'invitation dans l'assiette
+        function createEnvelopeTexture() {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 340;
+            const ctx = c.getContext('2d');
+
+            // Papier crème nacré texturé
+            const bg = ctx.createLinearGradient(0, 0, 512, 340);
+            bg.addColorStop(0, '#fffdf9');
+            bg.addColorStop(1, '#f3e4cd');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 512, 340);
+
+            // Double cadre doré fin
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(14, 14, 484, 312);
+            ctx.strokeStyle = 'rgba(110, 38, 57, 0.28)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(24, 24, 464, 292);
+
+            // Lignes de pliage d'enveloppe
+            ctx.strokeStyle = 'rgba(196, 160, 102, 0.45)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(14, 14);
+            ctx.lineTo(256, 175);
+            ctx.lineTo(498, 14);
+            ctx.stroke();
+
+            // Cachet de cire bordeaux au centre avec initiales M + T
+            ctx.fillStyle = '#6e2639';
+            ctx.beginPath();
+            ctx.arc(256, 175, 42, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#f5dc8c';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(256, 175, 34, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#fff5d6';
+            ctx.font = 'italic bold 22px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('M + T', 256, 176);
+
+            // Calligraphie en bas de l'enveloppe
+            ctx.fillStyle = '#3a0f1b';
+            ctx.font = 'italic bold 26px Georgia, serif';
+            ctx.fillText('Pour toi, mon cœur ✨', 256, 265);
+
+            return new THREE.CanvasTexture(c);
+        }
+
+        // --- MATÉRIAUX ---
+        const stoneMat = new THREE.MeshStandardMaterial({ map: createStoneTextures(), roughness: 0.78 });
+        const cobbleMat = new THREE.MeshStandardMaterial({ map: createCobbleTextures(), roughness: 0.48, metalness: 0.15 });
+        const parquetMat = new THREE.MeshStandardMaterial({ map: createParquetTextures(), roughness: 0.32, metalness: 0.08 });
+        const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x291217, roughness: 0.38 });
+        const wallBoiserieMat = new THREE.MeshStandardMaterial({ color: 0x2e151c, roughness: 0.62 });
+        const creamPlasterMat = new THREE.MeshStandardMaterial({ color: 0xebd9c3, roughness: 0.72 });
+        const brassMat = new THREE.MeshStandardMaterial({ color: 0xe0b956, roughness: 0.22, metalness: 0.85 });
+        const silverMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fa, roughness: 0.14, metalness: 0.88 });
+        const velvetMat = new THREE.MeshStandardMaterial({ color: 0x63162b, roughness: 0.76 });
+        const envelopeMat = new THREE.MeshStandardMaterial({ map: createEnvelopeTexture(), roughness: 0.35, metalness: 0.08 });
+        const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xfff5e4, transparent: true, opacity: 0.34, roughness: 0.06, reflectivity: 0.95
+        });
+
+        scene.add(new THREE.HemisphereLight(0xb8cae6, 0x452920, 1.35));
+        const dirLight = new THREE.DirectionalLight(0xd2e0f7, 1.45);
+        dirLight.position.set(-6, 15, 16);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        // --- 1. EXTÉRIEUR : RUE & FAÇADE ---
+        const street = new THREE.Mesh(new THREE.PlaneGeometry(42, 20), cobbleMat);
+        street.rotation.x = -Math.PI / 2; street.position.set(0, 0, 12.5); street.receiveShadow = true;
+        scene.add(street);
+
+        const facade = new THREE.Group();
+        facade.position.set(0, 0, 4.5);
+        scene.add(facade);
+
+        const leftPier = new THREE.Mesh(new THREE.BoxGeometry(9.5, 6.8, 0.7), stoneMat);
+        leftPier.position.set(-6.75, 3.4, 0);
+        const rightPier = new THREE.Mesh(new THREE.BoxGeometry(9.5, 6.8, 0.7), stoneMat);
+        rightPier.position.set(6.75, 3.4, 0);
+        const topFacade = new THREE.Mesh(new THREE.BoxGeometry(23, 2.8, 0.75), stoneMat);
+        topFacade.position.set(0, 5.4, 0);
+        facade.add(leftPier, rightPier, topFacade);
+
+        [-4.5, 4.5].forEach(wx => {
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.85, 0.78), darkWoodMat);
+            frame.position.set(wx, 1.925, 0);
+            const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.7), glassMat);
+            winGlass.position.set(wx, 2.2, 0.42);
+            facade.add(frame, winGlass);
+        });
+
+        const signBoard = new THREE.Mesh(
+            new THREE.BoxGeometry(6.4, 1.25, 0.22),
+            new THREE.MeshStandardMaterial({ map: createBrassSignTexture(CONFIG.enseigne, CONFIG.sousTitre), roughness: 0.28 })
+        );
+        signBoard.position.set(0, 4.85, 0.42);
+        facade.add(signBoard);
+
+        const doorPivotL = new THREE.Group(); doorPivotL.position.set(-1.32, 0, 0.12); facade.add(doorPivotL);
+        const doorL = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.45, 0.12), darkWoodMat); doorL.position.set(0.65, 1.725, 0);
+        const paneL = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 2.55), glassMat); paneL.position.set(0.65, 1.88, 0.07);
+        const handL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.48, 12), brassMat); handL.position.set(1.16, 1.55, 0.11);
+        doorPivotL.add(doorL, paneL, handL);
+
+        const doorPivotR = new THREE.Group(); doorPivotR.position.set(1.32, 0, 0.12); facade.add(doorPivotR);
+        const doorR = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.45, 0.12), darkWoodMat); doorR.position.set(-0.65, 1.725, 0);
+        const paneR = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 2.55), glassMat); paneR.position.set(-0.65, 1.88, 0.07);
+        const handR = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.48, 12), brassMat); handR.position.set(-1.16, 1.55, 0.11);
+        doorPivotR.add(doorR, paneR, handR);
+
+        [-1.95, 1.95].forEach(lx => {
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffe6b0 }));
+            bulb.position.set(lx, 2.7, 0.58);
+            const pLight = new THREE.PointLight(0xffb45c, 4.5, 10, 1.6);
+            pLight.position.set(lx, 2.7, 0.95);
+            facade.add(bulb, pLight);
+        });
+
+        // --- 2. GRAND RESTAURANT DÉCORÉ ---
+        const interiorFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 28), parquetMat);
+        interiorFloor.rotation.x = -Math.PI / 2; interiorFloor.position.set(0, 0.01, -9.5);
+        interiorFloor.receiveShadow = true;
+        scene.add(interiorFloor);
+
+        const runner = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.2, 16.5),
+            new THREE.MeshStandardMaterial({ color: 0x5c1326, roughness: 0.85 })
+        );
+        runner.rotation.x = -Math.PI / 2; runner.position.set(0, 0.02, -4.2);
+        scene.add(runner);
+        [-1.12, 1.12].forEach(bx => {
+            const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 16.5), brassMat);
+            strip.rotation.x = -Math.PI / 2; strip.position.set(bx, 0.024, -4.2);
+            scene.add(strip);
+        });
+
+        const wallL = new THREE.Mesh(new THREE.PlaneGeometry(28, 6.8), creamPlasterMat);
+        wallL.rotation.y = Math.PI / 2; wallL.position.set(-11.5, 3.4, -9.5);
+        const wainscotL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.4, 28), wallBoiserieMat);
+        wainscotL.position.set(-11.42, 0.7, -9.5);
+
+        const wallR = new THREE.Mesh(new THREE.PlaneGeometry(28, 6.8), creamPlasterMat);
+        wallR.rotation.y = -Math.PI / 2; wallR.position.set(11.5, 3.4, -9.5);
+        const wainscotR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.4, 28), wallBoiserieMat);
+        wainscotR.position.set(11.42, 0.7, -9.5);
+
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(24, 6.8), creamPlasterMat);
+        backWall.position.set(0, 3.4, -22.5);
+        const wainscotBack = new THREE.Mesh(new THREE.BoxGeometry(24, 1.4, 0.12), wallBoiserieMat);
+        wainscotBack.position.set(0, 0.7, -22.42);
+
+        const ceiling = new THREE.Mesh(
+            new THREE.PlaneGeometry(24, 28),
+            new THREE.MeshStandardMaterial({ color: 0x241216, roughness: 0.8 })
+        );
+        ceiling.rotation.x = Math.PI / 2; ceiling.position.set(0, 6.6, -9.5);
+        scene.add(wallL, wainscotL, wallR, wainscotR, backWall, wainscotBack, ceiling);
+
+        const pTex0 = createPaintingTexture(0);
+        const pTex1 = createPaintingTexture(1);
+        [-11.35, 11.35].forEach((wx, sideIdx) => {
+            [-1, -6, -11, -16].forEach((pz, idx) => {
+                const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 6.6, 20), stoneMat);
+                col.position.set(wx > 0 ? wx - 0.25 : wx + 0.25, 3.3, pz - 2.2);
+                scene.add(col);
+
+                const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.48, 16), brassMat);
+                pot.position.set(wx > 0 ? wx - 0.85 : wx + 0.85, 0.24, pz - 2.2);
+                const foliage = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(0.45, 1),
+                    new THREE.MeshStandardMaterial({ color: 0x254f2e, roughness: 0.75 })
+                );
+                foliage.position.set(wx > 0 ? wx - 0.85 : wx + 0.85, 0.72, pz - 2.2);
+                scene.add(pot, foliage);
+
+                const frame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.9, 1.35), brassMat);
+                frame.position.set(wx, 3.2, pz);
+                const art = new THREE.Mesh(
+                    new THREE.PlaneGeometry(1.2, 1.75),
+                    new THREE.MeshStandardMaterial({ map: (idx + sideIdx) % 2 === 0 ? pTex0 : pTex1, roughness: 0.4 })
+                );
+                art.rotation.y = wx < 0 ? Math.PI / 2 : -Math.PI / 2;
+                art.position.set(wx < 0 ? wx + 0.05 : wx - 0.05, 3.2, pz);
+                scene.add(frame, art);
+            });
+        });
+
+        const barCounter = new THREE.Mesh(new THREE.BoxGeometry(6.5, 1.12, 1.1), darkWoodMat);
+        barCounter.position.set(-6.5, 0.56, -19.2);
+        const barTop = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.08, 1.25), brassMat);
+        barTop.position.set(-6.5, 1.15, -19.2);
+        const barBackGlow = new THREE.Mesh(
+            new THREE.PlaneGeometry(6.0, 2.6),
+            new THREE.MeshBasicMaterial({ color: 0xffc670 })
+        );
+        barBackGlow.position.set(-6.5, 2.7, -22.3);
+        scene.add(barCounter, barTop, barBackGlow);
+
+        [[-5.5, -1], [0, -1], [5.5, -1], [-5.5, -7.5], [0, -7.5], [5.5, -7.5], [-5.5, -14], [5.5, -14]].forEach(([cx, cz]) => {
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.5, 8), brassMat);
+            rod.position.set(cx, 5.85, cz);
+            const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.03, 12, 32), brassMat);
+            hoop.rotation.x = Math.PI / 2; hoop.position.set(cx, 5.1, cz);
+            scene.add(rod, hoop);
+
+            if (cx === 0) {
+                const pLight = new THREE.PointLight(0xffbe6b, 6.8, 16, 1.5);
+                pLight.position.set(cx, 4.7, cz);
+                scene.add(pLight);
+            }
+        });
+
+        // --- 3. CHAISES & PERSONNAGES SOIGNÉS ---
+        function createDetailedChair(x, z, rotY) {
+            const ch = new THREE.Group();
+            ch.position.set(x, 0, z);
+            ch.rotation.y = rotY;
+
+            const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.09, 24), velvetMat);
+            seat.position.y = 0.45;
+            const seatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.012, 10, 28), brassMat);
+            seatTrim.rotation.x = Math.PI / 2;
+            seatTrim.position.y = 0.42;
+
+            [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.44, 10), darkWoodMat);
+                leg.position.set(lx, 0.22, lz);
+                ch.add(leg);
+            });
+
+            [-0.21, 0.21].forEach(px => {
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.46, 10), darkWoodMat);
+                post.position.set(px, 0.68, -0.22);
+                ch.add(post);
+            });
+            const backrest = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 24), velvetMat);
+            backrest.rotation.x = Math.PI / 2;
+            backrest.position.set(0, 0.84, -0.22);
+            const backRim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.014, 10, 28), brassMat);
+            backRim.position.set(0, 0.84, -0.22);
+
+            ch.add(seat, seatTrim, backrest, backRim);
+            scene.add(ch);
+            return ch;
+        }
+
+        const animatedGuests = [];
+
+        function createStylizedPerson(outfitColor, hairColor, isWaiter = false, isSeated = false) {
+            const person = new THREE.Group();
+            const skin = new THREE.MeshStandardMaterial({ color: 0xe8bfa8, roughness: 0.55 });
+            const suit = new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.5 });
+            const hair = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.6 });
+            const whiteShirt = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: 0.4 });
+
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.145, 0.52, 16), suit);
+            torso.position.y = 1.06;
+            person.add(torso);
+
+            if (isWaiter) {
+                const apron = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.55, 16), whiteShirt);
+                apron.position.y = 0.72;
+                person.add(apron);
+            }
+
+            const headGroup = new THREE.Group();
+            headGroup.position.set(0, 1.48, 0);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 18), skin);
+            const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 18), hair);
+            hairCap.position.set(0, 0.03, -0.02);
+            headGroup.add(head, hairCap);
+            person.add(headGroup);
+
+            const armL = new THREE.Group(); armL.position.set(-0.21, 1.28, 0);
+            const armMeshL = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.032, 0.44, 10), suit);
+            armMeshL.position.y = -0.19; armL.add(armMeshL);
+
+            const armR = new THREE.Group(); armR.position.set(0.21, 1.28, 0);
+            const armMeshR = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.032, 0.44, 10), suit);
+            armMeshR.position.y = -0.19; armR.add(armMeshR);
+            person.add(armL, armR);
+
+            if (isSeated) {
+                [-0.085, 0.085].forEach(lx => {
+                    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.36, 10), suit);
+                    thigh.rotation.x = Math.PI / 2;
+                    thigh.position.set(lx, 0.82, 0.16);
+                    const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.42, 10), suit);
+                    calf.position.set(lx, 0.61, 0.32);
+                    person.add(thigh, calf);
+                });
+            } else {
+                const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.78, 10), suit);
+                legL.position.set(-0.09, 0.42, 0);
+                const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.78, 10), suit);
+                legR.position.set(0.09, 0.42, 0);
+                person.add(legL, legR);
+                return { group: person, headGroup, armL, armR, legL, legR };
+            }
+
+            return { group: person, headGroup, armL, armR };
+        }
+
+        const guestTables = [
+            { x: -4.6, z: 0.2, c1: 0x24344d, c2: 0x7d2438 },
+            { x: 4.6, z: 0.2, c1: 0x2b2b2b, c2: 0x3b5946 },
+            { x: -5.2, z: -5.2, c1: 0x4a2c2a, c2: 0x263849 },
+            { x: 5.2, z: -5.2, c1: 0x5c1a2e, c2: 0x222226 },
+            { x: -5.0, z: -11.5, c1: 0x2d3b4e, c2: 0x7a4928 },
+            { x: 5.0, z: -11.5, c1: 0x3b2238, c2: 0x243b35 }
+        ];
+
+        guestTables.forEach((t, idx) => {
+            const tg = new THREE.Group();
+            tg.position.set(t.x, 0, t.z);
+            const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.36, 0.78, 16), darkWoodMat);
+            ped.position.y = 0.39;
+            const cloth = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.82, 0.86, 0.32, 28),
+                new THREE.MeshStandardMaterial({ color: 0xf7efe4, roughness: 0.65 })
+            );
+            cloth.position.y = 0.66;
+            const candle = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffd782 }));
+            candle.position.y = 0.88;
+            tg.add(ped, cloth, candle);
+            scene.add(tg);
+
+            createDetailedChair(t.x - 1.05, t.z, Math.PI / 2);
+            const g1 = createStylizedPerson(t.c1, 0x2b1b12, false, true);
+            g1.group.position.set(t.x - 1.02, -0.32, t.z);
+            g1.group.rotation.y = Math.PI / 2;
+            scene.add(g1.group);
+            animatedGuests.push({ ...g1, phase: idx * 1.3 });
+
+            createDetailedChair(t.x + 1.05, t.z, -Math.PI / 2);
+            const g2 = createStylizedPerson(t.c2, 0x593622, false, true);
+            g2.group.position.set(t.x + 1.02, -0.32, t.z);
+            g2.group.rotation.y = -Math.PI / 2;
+            scene.add(g2.group);
+            animatedGuests.push({ ...g2, phase: idx * 1.3 + 2.1 });
+        });
+
+        const ambientWaiter = createStylizedPerson(0x18181c, 0x452b1b, true, false);
+        const wTray = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.20, 0.02, 20), silverMat);
+        wTray.position.set(0.24, 1.28, 0.32);
+        ambientWaiter.armR.rotation.x = -1.1;
+        ambientWaiter.group.add(wTray);
+        scene.add(ambientWaiter.group);
+
+        // Serveur dédié avec bras articulés pour poser le plat proprement sur la table
+        const heroWaiter = createStylizedPerson(0x18181c, 0x261710, true, false);
+        heroWaiter.group.position.set(-4.5, 0, -18.5);
+        heroWaiter.armL.rotation.x = -0.95;
+        heroWaiter.armR.rotation.x = -0.95;
+        scene.add(heroWaiter.group);
+
+        // --- 4. NOTRE TABLE (Z = -10.5) & CAVALIER MASCULIN NATUREL EN FACE ---
+        const heroTable = new THREE.Group();
+        heroTable.position.set(0, 0, -10.5);
+        scene.add(heroTable);
+
+        const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.44, 0.80, 28), brassMat);
+        pedestal.position.y = 0.40;
+        const tableCloth = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.16, 1.24, 0.40, 48),
+            new THREE.MeshStandardMaterial({ color: 0xfdf9f3, roughness: 0.58 })
+        );
+        tableCloth.position.y = 0.66;
+        tableCloth.receiveShadow = true;
+
+        const tableGoldRim = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.012, 12, 60), brassMat);
+        tableGoldRim.rotation.x = Math.PI / 2;
+        tableGoldRim.position.y = 0.862;
+
+        const tableRunner = new THREE.Mesh(
+            new THREE.BoxGeometry(0.46, 0.004, 2.28),
+            new THREE.MeshStandardMaterial({ color: 0x66172c, roughness: 0.72 })
+        );
+        tableRunner.position.y = 0.863;
+
+        heroTable.add(pedestal, tableCloth, tableGoldRim, tableRunner);
+
+        createDetailedChair(0, -9.22, Math.PI);
+        createDetailedChair(0, -11.78, 0);
+
+        // Cavalier masculin élégant & réaliste assis en face (Z = -11.74)
+        const partnerGroup = new THREE.Group();
+        partnerGroup.position.set(0, -0.32, -11.74);
+        scene.add(partnerGroup);
+
+        const pSkin = new THREE.MeshStandardMaterial({ color: 0xe6bca3, roughness: 0.58 });
+        const pSuit = new THREE.MeshStandardMaterial({ color: 0x1a2639, roughness: 0.48 });
+        const pShirt = new THREE.MeshStandardMaterial({ color: 0xfbfaf8, roughness: 0.35 });
+        const pTie = new THREE.MeshStandardMaterial({ color: 0x6e2639, roughness: 0.42 });
+        const pHair = new THREE.MeshStandardMaterial({ color: 0x261811, roughness: 0.65 });
+
+        // Buste avec épaules douces et col de chemise + cravate bordeaux
+        const pTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.155, 0.52, 24), pSuit);
+        pTorso.scale.set(1.18, 1.0, 0.82);
+        pTorso.position.y = 1.07;
+
+        const pShoulders = new THREE.Mesh(new THREE.SphereGeometry(0.21, 20, 16), pSuit);
+        pShoulders.scale.set(1.12, 0.48, 0.78);
+        pShoulders.position.y = 1.30;
+
+        const pShirtFront = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.24, 16), pShirt);
+        pShirtFront.position.set(0, 1.24, 0.11);
+
+        const pTieMesh = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.20, 0.015), pTie);
+        pTieMesh.position.set(0, 1.22, 0.155);
+
+        const pNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.064, 0.13, 18), pSkin);
+        pNeck.position.set(0, 1.39, 0.01);
+
+        partnerGroup.add(pTorso, pShoulders, pShirtFront, pTieMesh, pNeck);
+
+        // Tête organique et chaleureuse
+        const pHeadGroup = new THREE.Group();
+        pHeadGroup.position.set(0, 1.52, 0.01);
+
+        const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.132, 28, 28), pSkin);
+        pHead.scale.set(0.92, 1.08, 0.98);
+        pHeadGroup.add(pHead);
+
+        [-0.122, 0.122].forEach(earX => {
+            const ear = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), pSkin);
+            ear.scale.set(0.5, 1.1, 0.8);
+            ear.position.set(earX, -0.01, -0.01);
+            pHeadGroup.add(ear);
+        });
+
+        const pHairMain = new THREE.Mesh(new THREE.SphereGeometry(0.138, 24, 24), pHair);
+        pHairMain.scale.set(0.95, 1.02, 1.02);
+        pHairMain.position.set(0, 0.025, -0.022);
+        const pHairQuiff = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 18), pHair);
+        pHairQuiff.scale.set(1.25, 0.55, 0.9);
+        pHairQuiff.position.set(0, 0.115, 0.035);
+        pHeadGroup.add(pHairMain, pHairQuiff);
+
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 12), pSkin);
+        nose.scale.set(0.75, 1.35, 1.1);
+        nose.position.set(0, -0.008, 0.132);
+        pHeadGroup.add(nose);
+
+        [-0.042, 0.042].forEach(ex => {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 12), new THREE.MeshStandardMaterial({ color: 0x2b1b14, roughness: 0.2 }));
+            eye.position.set(ex, 0.015, 0.123);
+            const brow = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 8, 14, Math.PI * 0.7), pHair);
+            brow.position.set(ex, 0.032, 0.122);
+            brow.rotation.z = Math.PI * 0.15;
+            pHeadGroup.add(eye, brow);
+        });
+
+        const smile = new THREE.Mesh(
+            new THREE.TorusGeometry(0.026, 0.004, 8, 16, Math.PI * 0.75),
+            new THREE.MeshStandardMaterial({ color: 0xb56b5c, roughness: 0.6 })
+        );
+        smile.rotation.z = Math.PI * 1.12;
+        smile.position.set(0, -0.045, 0.123);
+        pHeadGroup.add(smile);
+
+        partnerGroup.add(pHeadGroup);
+
+        // Bras articulés & mains posées avec naturel sur la table
+        const pArmL = new THREE.Group(); pArmL.position.set(-0.22, 1.28, 0.02);
+        const pArmMeshL = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.035, 0.44, 14), pSuit);
+        pArmMeshL.position.set(0, -0.15, 0.15); pArmMeshL.rotation.x = -0.92;
+        const pHandL = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 12), pSkin);
+        pHandL.position.set(0.02, -0.29, 0.32);
+        pArmL.add(pArmMeshL, pHandL);
+
+        const pArmR = new THREE.Group(); pArmR.position.set(0.22, 1.28, 0.02);
+        const pArmMeshR = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.035, 0.44, 14), pSuit);
+        pArmMeshR.position.set(0, -0.15, 0.15); pArmMeshR.rotation.x = -0.92;
+        const pHandR = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 12), pSkin);
+        pHandR.position.set(-0.02, -0.29, 0.32);
+        pArmR.add(pArmMeshR, pHandR);
+        partnerGroup.add(pArmL, pArmR);
+
+        // Jambes assises
+        [-0.095, 0.095].forEach(lx => {
+            const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.048, 0.38, 12), pSuit);
+            thigh.rotation.x = Math.PI / 2;
+            thigh.position.set(lx, 0.82, 0.17);
+            const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.04, 0.42, 12), pSuit);
+            calf.position.set(lx, 0.61, 0.34);
+            partnerGroup.add(thigh, calf);
+        });
+
+        // --- ÉLÉMENTS RAFFINÉS SUR NOTRE TABLE ---
+        [0.54, -0.54].forEach(pz => {
+            const charger = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.20, 0.012, 36), brassMat);
+            charger.position.set(0, 0.87, pz);
+            const napkin = new THREE.Mesh(
+                new THREE.BoxGeometry(0.14, 0.014, 0.22),
+                new THREE.MeshStandardMaterial({ color: 0xfaf5ed, roughness: 0.7 })
+            );
+            napkin.position.set(0, 0.88, pz);
+            heroTable.add(charger, napkin);
+        });
+
+        const candelabrum = new THREE.Group();
+        candelabrum.position.set(-0.56, 0.865, 0);
+        heroTable.add(candelabrum);
+
+        const cBase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.10, 0.04, 20), brassMat);
+        cBase.position.y = 0.02;
+        const cStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.24, 14), brassMat);
+        cStem.position.y = 0.14;
+        const cWax = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.18, 16), new THREE.MeshStandardMaterial({ color: 0xfff7ea }));
+        cWax.position.y = 0.32;
+        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffd56b }));
+        flame.scale.set(0.7, 1.6, 0.7); flame.position.y = 0.44;
+        const candleLight = new THREE.PointLight(0xffb454, 4.8, 7, 1.5);
+        candleLight.position.y = 0.56;
+        candelabrum.add(cBase, cStem, cWax, flame, candleLight);
+
+        const roseGroup = new THREE.Group();
+        roseGroup.position.set(0.56, 0.865, 0);
+        heroTable.add(roseGroup);
+
+        const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.20, 22), glassMat);
+        vase.position.y = 0.10;
+        roseGroup.add(vase);
+        [[-0.02, 0.28, 0.01], [0.025, 0.30, -0.015], [0, 0.32, 0.02]].forEach(([rx, ry, rz]) => {
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.26, 8), new THREE.MeshStandardMaterial({ color: 0x24592c }));
+            stem.position.set(rx * 0.5, 0.16, rz * 0.5);
+            const bud = new THREE.Mesh(new THREE.DodecahedronGeometry(0.038, 1), new THREE.MeshStandardMaterial({ color: 0xa6142e, roughness: 0.38 }));
+            bud.position.set(rx, ry, rz);
+            roseGroup.add(stem, bud);
+        });
+
+        const crystalGlasses = [];
+        [
+            [-0.28, 0.36], [0.28, 0.36],
+            [-0.28, -0.36], [0.28, -0.36]
+        ].forEach(([gx, gz]) => {
+            const gGroup = new THREE.Group();
+            gGroup.position.set(gx, 0.865, gz);
+            const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.01, 18), glassMat);
+            foot.position.y = 0.005;
+            const gStem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.12, 10), glassMat);
+            gStem.position.y = 0.065;
+            const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.026, 0.12, 22, 1, true), glassMat);
+            bowl.position.y = 0.18;
+            gGroup.add(foot, gStem, bowl);
+            heroTable.add(gGroup);
+            crystalGlasses.push({ group: gGroup, wiggle: 0 });
+        });
+
+        const forkGroup = new THREE.Group();
+        forkGroup.position.set(-0.29, 0.87, 0.54);
+        const forkHandle = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.005, 0.21), silverMat);
+        forkGroup.add(forkHandle);
+        [-0.01, -0.003, 0.003, 0.01].forEach(tx => {
+            const tine = new THREE.Mesh(new THREE.BoxGeometry(0.0025, 0.004, 0.055), silverMat);
+            tine.position.set(tx, 0, -0.12);
+            forkGroup.add(tine);
+        });
+        heroTable.add(forkGroup);
+
+        const knifeGroup = new THREE.Group();
+        knifeGroup.position.set(0.29, 0.87, 0.54);
+        const knifeHandle = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.007, 0.11), silverMat);
+        knifeHandle.position.z = 0.05;
+        const knifeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.003, 0.12), silverMat);
+        knifeBlade.position.z = -0.06;
+        knifeGroup.add(knifeHandle, knifeBlade);
+        heroTable.add(knifeGroup);
+
+        const tableMenuMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.22, 0.012, 0.30),
+            new THREE.MeshStandardMaterial({ map: createMenuCoverTexture(), roughness: 0.4 })
+        );
+        tableMenuMesh.position.set(0, 0.892, 0.54);
+        tableMenuMesh.rotation.y = 0.12;
+        heroTable.add(tableMenuMesh);
+
+        // Assiette de service + Enveloppe cachetée de cire + Cloche en argent
+        const servicePlatter = new THREE.Group();
+        servicePlatter.position.set(0, 1.18, 0.36);
+        heroWaiter.group.add(servicePlatter);
+
+        const plate = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.27, 0.20, 0.024, 36),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.14, metalness: 0.05 })
+        );
+        const plateRim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.005, 10, 40), brassMat);
+        plateRim.rotation.x = Math.PI / 2; plateRim.position.y = 0.012;
+
+        // Belle enveloppe d'invitation crème, cadre doré et sceau de cire bordeaux M+T
+        const goldenCardMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.25, 0.007, 0.165),
+            [brassMat, brassMat, envelopeMat, brassMat, brassMat, brassMat]
+        );
+        goldenCardMesh.position.y = 0.016;
+        goldenCardMesh.rotation.y = 0.14;
+
+        const clocheGroup = new THREE.Group();
+        clocheGroup.position.y = 0.016;
+        const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(0.23, 42, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+            silverMat
+        );
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.012, 14, 42), brassMat);
+        rim.rotation.x = Math.PI / 2;
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 18, 18), brassMat);
+        knob.position.y = 0.245;
+        clocheGroup.add(dome, rim, knob);
+
+        servicePlatter.add(plate, plateRim, goldenCardMesh, clocheGroup);
+
+        /* =========================================================
+           5. MACHINE À ÉTATS : ENTRÉE -> CARTE -> SERVEUR (5 SEC) -> CLOCHE -> TICKET
+           ========================================================= */
+        let state = 'OUTSIDE';
+        let walkT = 0;
+        let waiterTimer = 0;
+        let liftT = 0;
+
+        const actionBtn = document.getElementById('actionBtn');
+        const promptText = document.getElementById('promptText');
+        const hudSubtitle = document.getElementById('hudSubtitle');
+        const hudBottom = document.getElementById('hudBottom');
+        const menuOverlay = document.getElementById('menuOverlay');
+        const ticketOverlay = document.getElementById('ticketOverlay');
+        const interactionToast = document.getElementById('interactionToast');
+
+        let toastTimer = null;
+        function showToast(msg) {
+            interactionToast.textContent = msg;
+            interactionToast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => interactionToast.classList.remove('show'), 2500);
+        }
+
+        function playChime(freq = 1200, duration = 0.35) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        actionBtn.addEventListener('click', () => {
+            if (state === 'OUTSIDE') {
+                state = 'WALKING';
+                hudBottom.classList.add('hidden');
+                hudSubtitle.textContent = "Avançons vers notre table...";
+            } else if (state === 'AT_TABLE_MENU') {
+                menuOverlay.classList.add('visible');
+                hudBottom.classList.add('hidden');
+            } else if (state === 'READY_TO_LIFT') {
+                triggerLiftCloche();
+            }
+        });
+
+        document.querySelectorAll('.dish-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const dishName = btn.getAttribute('data-dish');
+                menuOverlay.classList.remove('visible');
+                tableMenuMesh.visible = false;
+                state = 'WAITER_COMING';
+                waiterTimer = 0;
+
+                pHeadGroup.rotation.x = 0.18;
+                hudSubtitle.textContent = "Commande envoyée en cuisine...";
+                showToast(`Choix validé : ${dishName} ✨`);
+            });
+        });
+
+        function triggerLiftCloche() {
+            if (state !== 'READY_TO_LIFT') return;
+            state = 'LIFTING';
+            liftT = 0;
+            playChime(980, 0.55);
+            hudBottom.classList.add('hidden');
+            hudSubtitle.textContent = "Une enveloppe cachetée de cire t'attend...";
+        }
+
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.87);
+        let draggedCutlery = null;
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            if (state !== 'AT_TABLE_MENU' && state !== 'READY_TO_LIFT' && state !== 'WAITER_COMING') return;
+            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+
+            if (state === 'AT_TABLE_MENU' && tableMenuMesh.visible) {
+                if (raycaster.intersectObject(tableMenuMesh).length > 0) {
+                    menuOverlay.classList.add('visible');
+                    hudBottom.classList.add('hidden');
+                    return;
+                }
+            }
+
+            if (state === 'READY_TO_LIFT') {
+                if (raycaster.intersectObjects(clocheGroup.children, true).length > 0) {
+                    triggerLiftCloche();
+                    return;
+                }
+            }
+
+            if (raycaster.intersectObjects(forkGroup.children, true).length > 0) {
+                draggedCutlery = forkGroup;
+                showToast("Tu déplaces la fourchette 🍴");
+                return;
+            }
+            if (raycaster.intersectObjects(knifeGroup.children, true).length > 0) {
+                draggedCutlery = knifeGroup;
+                showToast("Tu déplaces le couteau 🔪");
+                return;
+            }
+
+            crystalGlasses.forEach((cg, idx) => {
+                if (raycaster.intersectObjects(cg.group.children, true).length > 0) {
+                    cg.wiggle = 1.0;
+                    playChime(1480 + idx * 110, 0.45);
+                    showToast("Tchin ! 🥂");
+                }
+            });
+        });
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            if (!draggedCutlery) return;
+            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            const hitPoint = new THREE.Vector3();
+            if (raycaster.ray.intersectPlane(tablePlane, hitPoint)) {
+                const localX = Math.max(-0.85, Math.min(0.85, hitPoint.x));
+                const localZ = Math.max(-0.75, Math.min(0.82, hitPoint.z + 10.5));
+                draggedCutlery.position.set(localX, 0.87, localZ);
+            }
+        });
+
+        window.addEventListener('pointerup', () => {
+            draggedCutlery = null;
+        });
+
+        /* =========================================================
+           6. TICKET D'OR À GRATTER (GRATTAGE PLUS EXIGEANT) & PNG
+           ========================================================= */
+        const scratchCanvas = document.getElementById('scratchCanvas');
+        const scratchBox = document.getElementById('scratchBox');
+        const sCtx = scratchCanvas.getContext('2d');
+        let isScratching = false;
+        let revealed = false;
+        let tickCount = 0;
+
+        function initScratchCard() {
+            const rect = scratchBox.getBoundingClientRect();
+            const w = rect.width || 356;
+            const h = rect.height || 210;
+            scratchCanvas.width = w;
+            scratchCanvas.height = h;
+            scratchCanvas.classList.remove('cleared');
+            revealed = false;
+            tickCount = 0;
+
+            const grad = sCtx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, '#c6992a');
+            grad.addColorStop(0.28, '#f7de82');
+            grad.addColorStop(0.55, '#d4af37');
+            grad.addColorStop(0.82, '#fbe79b');
+            grad.addColorStop(1, '#b58720');
+            sCtx.globalCompositeOperation = 'source-over';
+            sCtx.fillStyle = grad;
+            sCtx.fillRect(0, 0, w, h);
+
+            sCtx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            sCtx.lineWidth = 2;
+            for (let i = -h; i < w + h; i += 14) {
+                sCtx.beginPath();
+                sCtx.moveTo(i, 0);
+                sCtx.lineTo(i + h, h);
+                sCtx.stroke();
+            }
+
+            sCtx.fillStyle = '#472f06';
+            sCtx.font = 'bold 20px Georgia, serif';
+            sCtx.textAlign = 'center';
+            sCtx.fillText('✨ INVITATION SECRÈTE ✨', w / 2, h / 2 - 10);
+            sCtx.font = '600 13px sans-serif';
+            sCtx.fillText('Gratte bien toute la surface dorée', w / 2, h / 2 + 18);
+        }
+
+        function spawnSpark(x, y) {
+            const sp = document.createElement('div');
+            sp.className = 'gold-spark';
+            sp.style.left = `${x}px`;
+            sp.style.top = `${y}px`;
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 16 + Math.random() * 34;
+            sp.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+            sp.style.setProperty('--dy', `${Math.sin(ang) * dist}px`);
+            document.body.appendChild(sp);
+            setTimeout(() => sp.remove(), 700);
+        }
+
+        function scratchAt(cx, cy) {
+            if (revealed) return;
+            const rect = scratchCanvas.getBoundingClientRect();
+            const x = cx - rect.left;
+            const y = cy - rect.top;
+
+            sCtx.globalCompositeOperation = 'destination-out';
+            sCtx.beginPath();
+            sCtx.arc(x, y, 18, 0, Math.PI * 2);
+            sCtx.fill();
+
+            if (Math.random() > 0.45) spawnSpark(cx, cy);
+
+            tickCount++;
+            if (tickCount % 6 === 0) {
+                const data = sCtx.getImageData(0, 0, scratchCanvas.width, scratchCanvas.height).data;
+                let clearPx = 0, totalPx = 0;
+                for (let i = 3; i < data.length; i += 32) {
+                    totalPx++;
+                    if (data[i] === 0) clearPx++;
+                }
+                const ratio = clearPx / totalPx;
+                if (ratio > 0.35 && ratio <= 0.78) {
+                    document.getElementById('scratchHint').textContent = "Encore un petit effort pour tout découvrir... ✨";
+                }
+                if (ratio > 0.78) {
+                    revealed = true;
+                    scratchCanvas.classList.add('cleared');
+                    document.getElementById('scratchHint').textContent = "Surprise dévoilée ! À ce soir ❤️";
+                    document.getElementById('postActions').classList.add('visible');
+                }
+            }
+        }
+
+        scratchCanvas.addEventListener('pointerdown', (e) => {
+            isScratching = true;
+            scratchAt(e.clientX, e.clientY);
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (isScratching) scratchAt(e.clientX, e.clientY);
+        });
+        window.addEventListener('pointerup', () => {
+            isScratching = false;
+        });
+
+        document.getElementById('saveTicketBtn').addEventListener('click', () => {
+            const c = document.createElement('canvas');
+            c.width = 900;
+            c.height = 540;
+            const ctx = c.getContext('2d');
+
+            const bg = ctx.createLinearGradient(0, 0, 900, 540);
+            bg.addColorStop(0, '#fffdf9');
+            bg.addColorStop(1, '#f4e6d0');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 900, 540);
+
+            ctx.strokeStyle = '#d8b25c';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(20, 20, 860, 500);
+
+            ctx.setLineDash([10, 8]);
+            ctx.strokeStyle = 'rgba(184, 146, 90, 0.65)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(36, 36, 828, 468);
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#6e2639';
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(275, 68, 350, 42, 21);
+            } else {
+                ctx.rect(275, 68, 350, 42);
+            }
+            ctx.fill();
+
+            ctx.fillStyle = '#f7e19c';
+            ctx.font = 'bold 17px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('INVITATION PRIVÉE • M + T', 450, 95);
+
+            ctx.fillStyle = '#3a0f1b';
+            ctx.font = 'bold 54px Georgia, serif';
+            ctx.fillText('Golden Ticket • Case n°7', 450, 175);
+
+            ctx.fillStyle = '#6e2639';
+            ctx.font = 'italic bold 42px Georgia, serif';
+            ctx.fillText('Dîner au restaurant ce soir 🕯️🍷', 450, 255);
+
+            ctx.fillStyle = '#221714';
+            ctx.font = 'bold 28px sans-serif';
+            ctx.fillText(`Rendez-vous à ${CONFIG.heure}`, 450, 330);
+
+            ctx.fillStyle = '#4a3832';
+            ctx.font = '23px sans-serif';
+            ctx.fillText('Ta seule mission : te faire belle et te laisser guider.', 450, 385);
+
+            ctx.font = 'italic 23px Georgia, serif';
+            ctx.fillStyle = '#6e2639';
+            ctx.fillText('Je m’occupe de tout le reste ❤️', 450, 435);
+
+            const link = document.createElement('a');
+            link.download = 'Golden-Ticket-Case-7.png';
+            link.href = c.toDataURL('image/png');
+            link.click();
+        });
+
+        function buildAppleCalendarUrl() {
+            const now = new Date();
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 19, 30, 0);
+            const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 22, 30, 0);
+            const pad = (n) => String(n).padStart(2, '0');
+            const fmt = (d) =>
+                `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+
+            const ics = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//Case 7//Invitation//FR',
+                'BEGIN:VEVENT',
+                `UID:case7-soiree-${now.getTime()}@surprise`,
+                `DTSTAMP:${fmt(now)}`,
+                `DTSTART:${fmt(start)}`,
+                `DTEND:${fmt(end)}`,
+                `SUMMARY:${CONFIG.titreCalendrier}`,
+                `DESCRIPTION:${CONFIG.detailsCalendrier}`,
+                'END:VEVENT',
+                'END:VCALENDAR'
+            ].join('\r\n');
+
+            return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+        }
+        document.getElementById('appleCalBtn').href = buildAppleCalendarUrl();
+
+        document.getElementById('replayBtn').addEventListener('click', () => {
+            ticketOverlay.classList.remove('visible');
+            menuOverlay.classList.remove('visible');
+            document.getElementById('postActions').classList.remove('visible');
+            document.getElementById('scratchHint').textContent = "Gratte toute la feuille d'or avec ton doigt pour révéler ta surprise ✨";
+            state = 'OUTSIDE';
+            walkT = 0;
+            waiterTimer = 0;
+            liftT = 0;
+
+            tableMenuMesh.visible = true;
+            heroWaiter.group.position.set(-4.5, 0, -18.5);
+            heroWaiter.group.rotation.y = 0;
+            heroWaiter.armL.rotation.x = -0.95;
+            heroWaiter.armR.rotation.x = -0.95;
+            heroWaiter.group.add(servicePlatter);
+            servicePlatter.position.set(0, 1.18, 0.36);
+
+            clocheGroup.position.set(0, 0.016, 0);
+            clocheGroup.rotation.set(0, 0, 0);
+            forkGroup.position.set(-0.29, 0.87, 0.54);
+            knifeGroup.position.set(0.29, 0.87, 0.54);
+            doorPivotL.rotation.y = 0;
+            doorPivotR.rotation.y = 0;
+
+            hudSubtitle.textContent = "Laisse-toi guider ce soir...";
+            promptText.textContent = "Une adresse discrète t'attend ce soir";
+            actionBtn.textContent = "Pousser la porte ✨";
+            hudBottom.classList.remove('hidden');
+        });
+
+        /* =========================================================
+           7. BOUCLE D'ANIMATION 60 FPS
+           ========================================================= */
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            candleLight.intensity += (4.8 + Math.sin(elapsed * 8.5) * 0.45 - candleLight.intensity) * 0.15;
+            flame.scale.y = 1.55 + Math.sin(elapsed * 11) * 0.2;
+
+            pHeadGroup.rotation.y = Math.sin(elapsed * 0.85) * 0.14;
+            pHeadGroup.rotation.x += (Math.sin(elapsed * 1.4) * 0.05 - pHeadGroup.rotation.x) * 0.08;
+
+            animatedGuests.forEach(g => {
+                const t = elapsed * 1.8 + g.phase;
+                g.headGroup.rotation.y = Math.sin(t * 0.9) * 0.22;
+                g.armR.rotation.x = -0.35 + Math.sin(t * 1.4) * 0.25;
+            });
+
+            const wAngle = elapsed * 0.25;
+            ambientWaiter.group.position.set(Math.cos(wAngle) * 7.8, 0, -8 + Math.sin(wAngle) * 7.5);
+            ambientWaiter.group.rotation.y = -wAngle;
+            ambientWaiter.legL.rotation.x = Math.sin(elapsed * 8) * 0.35;
+            ambientWaiter.legR.rotation.x = -Math.sin(elapsed * 8) * 0.35;
+
+            crystalGlasses.forEach(cg => {
+                if (cg.wiggle > 0.001) {
+                    cg.group.rotation.z = Math.sin(elapsed * 28) * 0.08 * cg.wiggle;
+                    cg.wiggle *= 0.92;
+                } else {
+                    cg.group.rotation.z = 0;
+                }
+            });
+
+            if (state === 'OUTSIDE') {
+                const swayX = Math.sin(elapsed * 0.4) * 0.42;
+                const breathY = 1.66 + Math.sin(elapsed * 1.4) * 0.025;
+                camera.position.lerp(new THREE.Vector3(swayX, breathY, 13.6), 0.05);
+                camera.lookAt(0, 2.25, 4.5);
+            }
+
+            if (state === 'WALKING') {
+                walkT = Math.min(1, walkT + dt * 0.145);
+                const ease = walkT < 0.5 ? 2 * walkT * walkT : 1 - Math.pow(-2 * walkT + 2, 2) / 2;
+
+                const startZ = 13.6;
+                const endZ = -9.15;
+                const curZ = startZ + (endZ - startZ) * ease;
+
+                const stepFade = walkT < 0.85 ? 1 : Math.max(0, (1 - walkT) / 0.15);
+                const stepFreq = elapsed * 8.2;
+                const bobY = Math.abs(Math.sin(stepFreq)) * 0.032 * stepFade;
+                const bobX = Math.cos(stepFreq * 0.5) * 0.028 * stepFade;
+                const glanceX = Math.sin(walkT * Math.PI * 2) * 1.2 * stepFade;
+
+                const eyeHeight = 1.66 - Math.pow(ease, 1.8) * 0.38 + bobY;
+                camera.position.set(bobX, eyeHeight, curZ);
+
+                let doorAngle = 0;
+                if (curZ < 8.4 && curZ > 0.2) {
+                    doorAngle = Math.sin(Math.min(1, (8.4 - curZ) / 3.4) * (Math.PI / 2));
+                }
+                doorPivotL.rotation.y = -doorAngle * 1.42;
+                doorPivotR.rotation.y = doorAngle * 1.42;
+
+                const lookY = 2.15 - ease * 1.05;
+                camera.lookAt(glanceX, lookY, -11.4);
+
+                if (walkT >= 1) {
+                    state = 'AT_TABLE_MENU';
+                    hudSubtitle.textContent = "Regarde qui t'attend en face...";
+                    promptText.textContent = "Ouvre la carte posée sur la table pour choisir ton plat 📖";
+                    actionBtn.textContent = "Ouvrir la carte du menu ✨";
+                    hudBottom.classList.remove('hidden');
+                }
+            }
+
+            if (state === 'AT_TABLE_MENU') {
+                const microX = Math.sin(elapsed * 0.65) * 0.035;
+                const microY = 1.30 + Math.sin(elapsed * 1.4) * 0.01;
+                camera.position.lerp(new THREE.Vector3(microX, microY, -9.18), 0.06);
+                camera.lookAt(0, 1.05, -11.0);
+            }
+
+            // Séquence de 5 secondes fluide et réaliste pour le service du plat
+            if (state === 'WAITER_COMING') {
+                waiterTimer += dt;
+                const duration = 5.0;
+                const progress = Math.min(1, waiterTimer / duration);
+
+                if (progress < 0.64) {
+                    const walkFrac = progress / 0.64;
+                    const startPos = new THREE.Vector3(-4.2, 0, -18.5);
+                    const tableSidePos = new THREE.Vector3(-1.15, 0, -9.96);
+                    heroWaiter.group.position.lerpVectors(startPos, tableSidePos, walkFrac);
+
+                    const dir = new THREE.Vector3().subVectors(tableSidePos, startPos);
+                    heroWaiter.group.rotation.y = Math.atan2(dir.x, dir.z);
+
+                    const swing = Math.sin(elapsed * 9) * 0.42;
+                    heroWaiter.legL.rotation.x = swing;
+                    heroWaiter.legR.rotation.x = -swing;
+
+                    camera.position.lerp(new THREE.Vector3(-0.16, 1.32, -9.18), 0.05);
+                    camera.lookAt(heroWaiter.group.position.x * 0.55, 1.08, heroWaiter.group.position.z);
+                }
+                else if (progress < 0.86) {
+                    const placeFrac = (progress - 0.64) / 0.22;
+                    const smoothPlace = placeFrac * placeFrac * (3 - 2 * placeFrac);
+
+                    heroWaiter.legL.rotation.x = 0;
+                    heroWaiter.legR.rotation.x = 0;
+                    heroWaiter.group.rotation.y = Math.PI / 2;
+
+                    heroWaiter.armL.rotation.x = -0.95 - smoothPlace * 0.28;
+                    heroWaiter.armR.rotation.x = -0.95 - smoothPlace * 0.28;
+
+                    if (servicePlatter.parent === heroWaiter.group) {
+                        servicePlatter.position.set(
+                            0,
+                            1.18 - smoothPlace * 0.295,
+                            0.36 + smoothPlace * 0.79
+                        );
+                    }
+
+                    camera.position.lerp(new THREE.Vector3(0, 1.30, -9.18), 0.08);
+                    camera.lookAt(0, 0.94, -10.0);
+                }
+                else {
+                    const retractFrac = (progress - 0.86) / 0.14;
+                    if (servicePlatter.parent === heroWaiter.group) {
+                        heroTable.add(servicePlatter);
+                        servicePlatter.position.set(0, 0.885, 0.54);
+                        playChime(880, 0.3);
+                    }
+
+                    heroWaiter.armL.rotation.x = -1.23 + retractFrac * 0.9;
+                    heroWaiter.armR.rotation.x = -1.23 + retractFrac * 0.9;
+
+                    camera.position.lerp(new THREE.Vector3(0, 1.30, -9.18), 0.08);
+                    camera.lookAt(0, 0.94, -10.0);
+                }
+
+                if (waiterTimer >= duration) {
+                    state = 'READY_TO_LIFT';
+                    hudSubtitle.textContent = "Ton plat vient d'être servi...";
+                    promptText.textContent = "Tape directement sur la cloche en argent pour la soulever 🔔";
+                    actionBtn.textContent = "Soulever la cloche 🔔";
+                    hudBottom.classList.remove('hidden');
+                }
+            }
+
+            if (state === 'READY_TO_LIFT') {
+                heroWaiter.group.position.lerp(new THREE.Vector3(-5.5, 0, -15.5), 0.015);
+                heroWaiter.group.rotation.y = -Math.PI * 0.75;
+                heroWaiter.legL.rotation.x = Math.sin(elapsed * 7) * 0.3;
+                heroWaiter.legR.rotation.x = -Math.sin(elapsed * 7) * 0.3;
+
+                const microX = Math.sin(elapsed * 0.7) * 0.03;
+                const microY = 1.30 + Math.sin(elapsed * 1.5) * 0.01;
+                camera.position.lerp(new THREE.Vector3(microX, microY, -9.18), 0.06);
+                camera.lookAt(0, 0.92, -10.0);
+            }
+
+            if (state === 'LIFTING') {
+                liftT = Math.min(1, liftT + dt * 0.85);
+                const liftEase = 1 - Math.pow(1 - liftT, 3);
+                clocheGroup.position.y = 0.016 + liftEase * 1.35;
+                clocheGroup.position.x = liftEase * 0.42;
+                clocheGroup.rotation.z = -liftEase * 0.32;
+
+                camera.position.lerp(new THREE.Vector3(0, 1.32, -9.22), 0.08);
+                camera.lookAt(0, 0.92, -10.0);
+
+                if (liftT >= 1.0 && !ticketOverlay.classList.contains('visible')) {
+                    initScratchCard();
+                    ticketOverlay.classList.add('visible');
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
